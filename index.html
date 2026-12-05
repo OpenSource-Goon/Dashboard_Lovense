@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="Dashboard web pour contrôler des appareils Lovense via une API configurable." />
+    <title>Lovense Dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23f08a8a' stroke-width='2'/%3E%3Cpath d='M11 16c0-2.8 2.2-5 5-5s5 2.2 5 5-2.2 5-5 5' fill='none' stroke='%23f08a8a' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%23f08a8a'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-b" aria-hidden="true"></div>
+
+    <div class="app">
+      <header class="site-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="1.5" opacity="0.9"/>
+              <path d="M10.5 16a5.5 5.5 0 1 1 5.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="16" cy="16" r="2" fill="currentColor"/>
+              <path d="M16 4v2.5M16 25.5V28M4 16h2.5M25.5 16H28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <p class="brand-name">Lovense <span class="brand-accent">Dashboard</span></p>
+            <p class="brand-tag">Contrôle local via API configurable</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="status-pill" id="connection-pill" title="État de la connexion API">
+            <span class="status-dot" id="connection-dot"></span>
+            <span id="connection-label">Non connecté</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel panel-config">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Configuration</p>
+              <h2 class="panel-title">Connexion à l'API</h2>
+            </div>
+            <span class="panel-badge">Enregistré localement</span>
+          </div>
+          <p class="panel-note">
+            Renseigne l'adresse de l'API Lovense que tu fourniras. Les paramètres sont sauvegardés dans ton navigateur (localStorage), jamais envoyés ailleurs.
+          </p>
+
+          <div class="form-grid">
+            <label class="field field-full">
+              <span class="field-label">URL de base de l'API</span>
+              <input id="api-base" class="input" type="url" placeholder="https://ton-api.exemple.com" autocomplete="off" spellcheck="false" />
+              <span class="field-hint">Exemple : <code>http://127.0.0.1:3000</code> ou l'URL de ton serveur.</span>
+            </label>
+
+            <label class="field">
+              <span class="field-label">Jeton / clé API <span class="muted">(optionnel)</span></span>
+              <input id="api-token" class="input" type="password" placeholder="Bearer token…" autocomplete="off" spellcheck="false" />
+            </label>
+
+            <label class="field">
+              <span class="field-label">ID de l'appareil <span class="muted">(optionnel)</span></span>
+              <input id="device-id" class="input" type="text" placeholder="ex. toy_1" autocomplete="off" spellcheck="false" />
+              <span class="field-hint">Utile si l'API cible un appareil précis.</span>
+            </label>
+          </div>
+
+          <div class="actions-row">
+            <button id="btn-save" class="btn btn-primary" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5h11l3 3v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5Z" stroke="currentColor" stroke-width="1.6"/><path d="M9 5h6v4H9V5Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="15" r="2" stroke="currentColor" stroke-width="1.6"/></svg>
+              Enregistrer
+            </button>
+            <button id="btn-test" class="btn btn-ghost" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h3l2 5 4-10 2 5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Tester la connexion
+            </button>
+            <button id="btn-clear-config" class="btn btn-ghost btn-danger-hover" type="button">Effacer</button>
+            <p class="save-feedback" id="save-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="panel panel-controls">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Commandes</p>
+              <h2 class="panel-title">Contrôle rapide</h2>
+            </div>
+            <div class="target-chip" id="target-chip" title="Cible actuelle">
+              <span class="target-chip-label">Cible</span>
+              <span class="target-chip-value" id="target-display">tous les appareils</span>
+            </div>
+          </div>
+          <p class="panel-note">
+            Ces commandes utilisent l'adaptateur API défini dans <code>app.js</code>. Adapte la fonction <code>buildRequest()</code> quand tu connaîtras le format exact de ton API.
+          </p>
+
+          <div class="control-block">
+            <div class="control-block-head">
+              <label class="field-label" for="intensity">Intensité</label>
+              <span class="intensity-readout"><span id="intensity-value">5</span><span class="intensity-max"> / 20</span></span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-end">0</span>
+              <input id="intensity" class="slider" type="range" min="0" max="20" value="5" />
+              <span class="slider-end">20</span>
+            </div>
+            <div class="actions-row">
+              <button id="btn-vibrate" class="btn btn-primary" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7h2v10H7V7Zm8 0h2v10h-2V7ZM3 9h2v6H3V9Zm16 0h2v6h-2V9Zm-8-4h2v14h-2V5Z" fill="currentColor" opacity="0.9"/></svg>
+                Vibrer
+              </button>
+              <button id="btn-stop" class="btn btn-stop" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>
+                Stop
+              </button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <p class="field-label">Motifs / presets</p>
+            <div class="preset-grid">
+              <button class="btn btn-preset" data-action="pattern" data-value="pulse" type="button">
+                <span class="preset-name">Pulse</span>
+                <span class="preset-desc">Impulsions régulières</span>
+              </button>
+              <button class="btn btn-preset" data-action="pattern" data-value="wave" type="button">
+                <span class="preset-name">Vague</span>
+                <span class="preset-desc">Montée progressive</span>
+              </button>
+              <button class="btn btn-preset" data-action="pattern" data-value="fireworks" type="button">
+                <span class="preset-name">Fireworks</span>
+                <span class="preset-desc">Pics aléatoires</span>
+              </button>
+              <button class="btn btn-preset" data-action="pattern" data-value="earthquake" type="button">
+                <span class="preset-name">Earthquake</span>
+                <span class="preset-desc">Intense continu</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <p class="field-label">Actions rapides</p>
+            <div class="actions-row actions-row-wrap">
+              <button class="btn btn-ghost" data-action="battery" type="button">Batterie</button>
+              <button class="btn btn-ghost" data-action="status" type="button">Statut</button>
+              <button class="btn btn-ghost" data-action="info" type="button">Infos appareil</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel panel-custom">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Avancé</p>
+              <h2 class="panel-title">Requête personnalisée</h2>
+            </div>
+          </div>
+          <p class="panel-note">
+            Envoie n'importe quelle requête à ton API. Pratique pour tester ton endpoint avant d'adapter l'intégration.
+          </p>
+
+          <div class="form-grid">
+            <label class="field field-small">
+              <span class="field-label">Méthode</span>
+              <select id="custom-method" class="input input-select">
+                <option value="GET">GET</option>
+                <option value="POST" selected>POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </label>
+            <label class="field field-grow">
+              <span class="field-label">Chemin (relatif à l'URL de base)</span>
+              <input id="custom-path" class="input" type="text" placeholder="/command" value="/command" spellcheck="false" />
+            </label>
+            <label class="field field-full">
+              <span class="field-label">Corps JSON <span class="muted">(pour POST/PUT/PATCH)</span></span>
+              <textarea id="custom-body" class="input input-textarea" rows="5" spellcheck="false" placeholder='{"action": "vibrate", "intensity": 5}'>{
+  "action": "vibrate",
+  "intensity": 5
+}</textarea>
+            </label>
+          </div>
+          <div class="actions-row">
+            <button id="btn-custom-send" class="btn btn-primary" type="button">Envoyer la requête</button>
+            <button id="btn-custom-reset" class="btn btn-ghost" type="button">Réinitialiser</button>
+          </div>
+        </section>
+
+        <section class="panel panel-log">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Journal</p>
+              <h2 class="panel-title">Réponses &amp; activité</h2>
+            </div>
+            <button id="btn-clear-log" class="btn btn-ghost btn-small" type="button">Vider</button>
+          </div>
+          <div class="log" id="log" aria-live="polite" aria-label="Journal d'activité">
+            <div class="log-empty" id="log-empty">
+              <p class="log-empty-title">Aucune activité pour l'instant.</p>
+              <p class="log-empty-text">Les requêtes envoyées et les réponses de l'API apparaîtront ici.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>
+          <span class="footer-brand">Lovense Dashboard</span>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <span>Interface statique hébergée sur GitHub Pages</span>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <span class="muted">L'API sera branchée ultérieurement</span>
+        </p>
+        <p class="footer-note">Aucune donnée n'est envoyée à un serveur tiers par cette page. La configuration reste dans ton navigateur.</p>
+      </footer>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

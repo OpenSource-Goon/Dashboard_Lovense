@@ -1,0 +1,28 @@
+name: Block unauthorized user
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  block:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Block Carthagott
+        shell: bash
+        run: |
+          blocked="Carthagott"
+          actor="${{ github.actor }}"
+          sender="${{ github.event.sender.login }}"
+          pusher="${{ github.event.pusher.name || '' }}"
+          head_name="${{ github.event.head_commit.author.name || '' }}"
+          head_email="${{ github.event.head_commit.author.email || '' }}"
+
+          for value in "$actor" "$sender" "$pusher" "$head_name" "$head_email"; do
+            if [[ "${value,,}" == *"${blocked,,}"* ]]; then
+              echo "Action bloquée: utilisateur non autorisé détecté ($value)."
+              exit 1
+            fi
+          done
+
+          echo "OK"
